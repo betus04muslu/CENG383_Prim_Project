@@ -1,4 +1,4 @@
-// prim.js - step 1: read a graph file in the course format
+// prim.js - step 2: read the graph and build an adjacency list
 const fs = require("fs");
 
 const fileName = process.argv[2];
@@ -16,6 +16,16 @@ for (let i = 0; i < m; i++) {
   edges.push([u, v, w]);
 }
 
-console.log("n =", n, "m =", m);
-console.log("edges read:", edges.length);
-console.log("first edge:", edges[0]);
+// Adjacency list: adj[u] = list of [neighbour, weight]
+const adj = [];
+for (let i = 0; i < n; i++) {
+  adj.push([]);
+}
+for (const [u, v, w] of edges) {
+  adj[u].push([v, w]); // edge u -> v
+  adj[v].push([u, w]); // the graph is undirected, so also v -> u
+}
+
+console.log("neighbours of 0:", adj[0]);
+console.log("neighbours of 3:", adj[3]);
+console.log("neighbours of 4:", adj[4]);
