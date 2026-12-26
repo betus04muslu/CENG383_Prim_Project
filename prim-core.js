@@ -90,38 +90,58 @@ function buildAdj(n, edges) {
 // Prim's algorithm with a priority queue.
 // key[v]    = weight of the cheapest known edge from the tree to v
 // parent[v] = the tree vertex at the other end of that edge
-function prim(n, adj, start = 0) {
+// onStep    = optional function; the app uses it to see every step.
+// The marks @start, @take, @skip and @look tell the app which lines
+// belong to which step, so it can highlight them.
+function prim(n, adj, start = 0, onStep = null) {
   const inTree = new Array(n).fill(false);
   const key = new Array(n).fill(Infinity);
   const parent = new Array(n).fill(-1);
   const treeEdges = [];
   let total = 0;
   let components = 0;
+  let pq = null;
+
+  // Step recorder: gives a copy of the current state to onStep.
+  function step(type, u, k) {
+    if (onStep === null) return;
+    onStep({
+      type, u, k, total,
+      inTree: [...inTree], key: [...key], parent: [...parent], treeEdges: [...treeEdges],
+      queue: [...pq.items].sort((a, b) => (pq.less(a, b) ? -1 : 1)),
+    });
+  }
 
   // Grow one tree from vertex s.
   function growTree(s) {
     components++;
-    key[s] = 0;
-    const pq = new MinHeap();
-    pq.push([0, s]);
+    pq = new MinHeap(); // @start
+    key[s] = 0; // @start
+    pq.push([0, s]); // @start
+    step("start", s, 0);
 
     while (pq.size() > 0) {
-      const [k, u] = pq.pop();
-      if (inTree[u]) continue; // stale entry: u is already in the tree
-
-      inTree[u] = true;
-      if (parent[u] !== -1) {
-        treeEdges.push([parent[u], u, k]);
-        total += k;
+      const [k, u] = pq.pop(); // @take @skip
+      if (inTree[u]) { // @skip
+        step("skip", u, k);
+        continue; // stale entry: u is already in the tree @skip
       }
 
-      for (const [v, w] of adj[u]) {
-        if (!inTree[v] && w < key[v]) {
-          key[v] = w;
-          parent[v] = u;
-          pq.push([w, v]);
+      inTree[u] = true; // @take
+      if (parent[u] !== -1) { // @take
+        treeEdges.push([parent[u], u, k]); // @take
+        total += k; // @take
+      }
+      step("take", u, k);
+
+      for (const [v, w] of adj[u]) { // @look
+        if (!inTree[v] && w < key[v]) { // @look
+          key[v] = w; // @look
+          parent[v] = u; // @look
+          pq.push([w, v]); // @look
         }
       }
+      step("look", u, k);
     }
   }
 
@@ -135,7 +155,14 @@ function prim(n, adj, start = 0) {
   return { total, treeEdges, connected: components <= 1 };
 }
 
+// Run Prim and return the list of all its steps.
+function recordSteps(n, adj, start) {
+  const steps = [];
+  prim(n, adj, start, (state) => steps.push(state));
+  return steps;
+}
+
 // Node.js needs this line to share the code with other files.
 if (typeof module !== "undefined") {
-  module.exports = { MinHeap, parseGraph, buildAdj, prim };
+  module.exports = { MinHeap, parseGraph, buildAdj, prim, recordSteps };
 }

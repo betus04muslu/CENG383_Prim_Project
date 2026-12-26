@@ -1,0 +1,112 @@
+/* Colours are from the Okabe-Ito palette (safe for colour-blind users).
+   State is never shown by colour alone: line width and dashes change too. */
+:root {
+  --ink: #17222e;
+  --muted: #536475;
+  --line: #ccd6df;
+  --panel: #f1f5f9;
+  --blue: #0067a3;
+  --orange: #c24e00;
+  --ok: #00694d;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font: 18px/1.55 "Segoe UI", system-ui, sans-serif;
+  color: var(--ink);
+  background: #fff;
+}
+header {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 14px 24px; background: var(--ink); color: #fff;
+}
+h1 { font-size: 24px; margin: 0; }
+h2 { font-size: 32px; line-height: 1.2; margin: 0 0 12px; }
+h3 { font-size: 22px; margin: 32px 0 8px; }
+p { margin: 0 0 12px; max-width: 68ch; }
+main { max-width: 960px; margin: 0 auto; padding: 28px 24px 40px; outline: none; }
+
+button {
+  font: inherit; padding: 8px 18px; border-radius: 6px; cursor: pointer;
+  border: 2px solid var(--ink); background: #fff; color: var(--ink);
+}
+button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+button:disabled { background: #e3e9ee; border-color: #e3e9ee; color: #5d6b78; cursor: not-allowed; }
+main:focus-visible { outline: none; } /* no frame around the whole page */
+:focus-visible:not(main) { outline: 4px solid #e69f00; outline-offset: 2px; }
+
+nav { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 24px; background: var(--panel); }
+nav button { border-color: transparent; background: transparent; padding: 6px 12px; font-size: 16px; }
+nav button[aria-current] { background: #fff; border-color: var(--blue); font-weight: 600; }
+nav button:disabled { background: transparent; border-color: transparent; }
+
+footer {
+  position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; padding: 12px 24px; background: #fff; border-top: 1px solid var(--line);
+}
+#hint { color: var(--muted); font-size: 16px; text-align: center; }
+
+.key { font-weight: 700; color: var(--blue); }
+.map { max-width: 700px; border: 1px solid var(--line); border-radius: 8px; margin: 12px 0; background: #fff; }
+.map svg { display: block; width: 100%; height: auto; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+.three p { font-size: 16px; }
+.info { min-height: 1.6em; }
+.check { background: var(--panel); border-radius: 8px; padding: 20px; margin-top: 32px; }
+.check h3 { margin-top: 0; }
+.options { display: grid; gap: 8px; margin: 12px 0; }
+.options button { text-align: left; }
+.options button[aria-pressed="true"] { border-color: var(--blue); box-shadow: inset 0 0 0 2px var(--blue); }
+.row { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+.feedback { margin-top: 12px; scroll-margin-bottom: 110px; font-weight: 600; }
+.feedback.good { color: var(--ok); }
+.feedback.bad { color: var(--orange); }
+
+/* graph drawing */
+.edge line { stroke: #8596a5; stroke-width: 3; }
+.edge .hit { stroke: transparent; stroke-width: 26; }
+.edge text { font-size: 17px; font-weight: 600; text-anchor: middle; fill: var(--ink); }
+.edge rect { fill: #fff; stroke: var(--line); }
+.edge.on line:not(.hit) { stroke: var(--blue); stroke-width: 8; }
+.edge.on rect { fill: var(--blue); stroke: var(--blue); }
+.edge.on text { fill: #fff; }
+.edge.bad line:not(.hit) { stroke: var(--orange); stroke-width: 7; stroke-dasharray: 12 7; }
+.edge.bad rect { fill: var(--orange); stroke: var(--orange); }
+.edge.bad text { fill: #fff; }
+.edge.cand line:not(.hit) { stroke: var(--ok); stroke-width: 6; stroke-dasharray: 2 10; stroke-linecap: round; }
+.edge.cand rect { stroke: var(--ok); stroke-width: 2.5; }
+.node circle { fill: #fff; stroke: var(--ink); stroke-width: 3; }
+.node .num { font-size: 20px; font-weight: 700; text-anchor: middle; fill: var(--ink); }
+.node .name { font-size: 16px; text-anchor: middle; fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: 5px; }
+.node.on circle { fill: var(--blue); stroke: var(--blue); }
+.node.on .num { fill: #fff; }
+.node.pick circle { stroke: var(--blue); stroke-width: 7; }
+.node.focus circle { fill: var(--ink); }
+.node.focus .num { fill: #fff; }
+.clickable { cursor: pointer; }
+.clickable:focus { outline: none; }
+.clickable:focus-visible circle { stroke: #e69f00; stroke-width: 8; }
+.edge.clickable:focus-visible rect { stroke: #e69f00; stroke-width: 6; }
+[hidden] { display: none !important; }
+
+/* stage 5: step by step */
+main.wide { max-width: 1240px; }
+.player { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.player .map { max-width: 580px; margin: 8px 0; }
+.player .row { align-items: center; margin: 0; }
+.player .code { height: 250px; overflow-y: auto; position: relative; }
+@media (max-width: 900px) { .player { grid-template-columns: 1fr; } }
+.explain { background: var(--panel); border-radius: 8px; padding: 10px 14px; min-height: 5.2em; margin: 8px 0; font-size: 16px; line-height: 1.45; }
+.small-title { font-weight: 600; margin: 10px 0 4px; font-size: 16px; }
+.keys { border-collapse: collapse; width: 100%; font-size: 15px; table-layout: fixed; }
+.keys th, .keys td { border: 1px solid var(--line); text-align: center; padding: 3px 2px; }
+.keys th:first-child { width: 4.6em; }
+.keys .in { background: var(--blue); color: #fff; }
+.keys .new { outline: 3px solid var(--ok); outline-offset: -3px; font-weight: 700; }
+.queue { display: flex; flex-wrap: wrap; gap: 6px; min-height: 36px; font-size: 16px; }
+.queue span { border: 2px solid var(--ink); border-radius: 6px; padding: 1px 8px; }
+.queue .old { border-style: dashed; border-color: var(--orange); color: var(--orange); }
+.code { margin: 0; padding: 8px 0; background: var(--ink); color: #dbe4ec; border-radius: 8px; overflow-x: auto; font: 13.5px/1.45 Consolas, "Courier New", monospace; }
+.code div { white-space: pre; padding: 0 12px; border-left: 5px solid transparent; }
+.code .now { background: #3d5166; color: #fff; border-left-color: #e69f00; font-weight: 700; }
+select { font: inherit; padding: 6px 10px; border: 2px solid var(--ink); border-radius: 6px; background: #fff; }
