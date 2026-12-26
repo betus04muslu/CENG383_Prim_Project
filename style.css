@@ -110,3 +110,17 @@ main.wide { max-width: 1240px; }
 .code div { white-space: pre; padding: 0 12px; border-left: 5px solid transparent; }
 .code .now { background: #3d5166; color: #fff; border-left-color: #e69f00; font-weight: 700; }
 select { font: inherit; padding: 6px 10px; border: 2px solid var(--ink); border-radius: 6px; background: #fff; }
+
+/* stage 6: clickable code and result */
+.player .code.lines { height: auto; max-height: none; }
+.code.lines button { display: block; width: 100%; text-align: left; font: inherit; white-space: pre; color: inherit;
+  background: transparent; border: 0; border-left: 5px solid transparent; border-radius: 0; padding: 0 12px; }
+.code.lines button:hover { background: #2a3a4a; }
+.code.lines button.now { background: #3d5166; color: #fff; border-left-color: #e69f00; font-weight: 700; }
+.stay { position: sticky; top: 12px; }
+.stay .explain { font-size: 18px; }
+code { font-family: Consolas, "Courier New", monospace; font-size: 0.92em; }
+.result { max-width: 640px; font-size: 17px; margin: 12px 0; }
+.result td, .result th { padding: 6px 10px; }
+.result td:first-child, .result th:first-child { text-align: left; width: 60%; }
+input[type="text"] { font: inherit; padding: 6px 10px; border: 2px solid var(--ink); border-radius: 6px; }

@@ -782,3 +782,271 @@ function startSelect(value, onChange) {
     },
   });
 }
+
+// ==================== Stage 6: From idea to program ====================
+// The whole prim() function without the step recorder
+const RECORDER_FROM = PRIM_LINES.findIndex((line) => line.text.includes("// Step recorder"));
+const RECORDER_TO = PRIM_LINES.findIndex((line, i) => i > RECORDER_FROM && line.text === "  }");
+const WHOLE_LINES = PRIM_LINES.filter((_, i) => i < RECORDER_FROM || i > RECORDER_TO + 1);
+
+// Explanation of every code line: [text to look for, English, Turkish]. The first match wins.
+const LINE_HELP = [
+  ["function prim", "The function gets n (number of stores), adj (the roads of every store) and the start store. onStep only lets this app watch the steps.",
+    "Fonksiyon n (mağaza sayısı), adj (her mağazanın yolları) ve başlangıç mağazasını alır. onStep sadece bu uygulamanın adımları izlemesi içindir."],
+  ["const inTree", "The visited check: one yes/no for every store. At the start no store is in the tree.",
+    "Ziyaret edilme kontrolü: her mağaza için bir evet/hayır. Başta hiçbir mağaza ağaçta değil."],
+  ["const key", "The key of every store. Infinity (∞) means: no road to the tree is known yet.",
+    "Her mağazanın key değeri. Infinity (∞): ağaca giden bir yol henüz bilinmiyor."],
+  ["const parent", "For every store: the tree store at the other end of its cheapest road. -1 means none yet.",
+    "Her mağaza için: en ucuz yolunun öbür ucundaki ağaç mağazası. -1, henüz yok demek."],
+  ["const treeEdges", "The list of the chosen roads. It is the answer at the end.", "Seçilen yolların listesi. Sonunda cevap budur."],
+  ["let total", "The total cost of the chosen roads.", "Seçilen yolların toplam maliyeti."],
+  ["let components", "Counts the separate parts of the map. More than 1 means the map is not connected.", "Haritadaki ayrı parçaları sayar. 1'den fazlaysa harita bağlı değildir."],
+  ["let pq", "The variable for the priority queue.", "Öncelik kuyruğunun değişkeni."],
+  ["// Grow one tree", "A comment for the reader.", "Okuyan kişi için bir yorum."],
+  ["function growTree", "Grows one tree from the store s.", "s mağazasından tek bir ağaç büyütür."],
+  ["components++", "One more part of the map has started.", "Haritanın yeni bir parçası başladı."],
+  ["pq = new MinHeap", "Makes an empty priority queue. MinHeap is our own class in prim-core.js.", "Boş bir öncelik kuyruğu yapar. MinHeap, prim-core.js içindeki kendi sınıfımızdır."],
+  ["key[s] = 0", "The start store costs nothing: its key is 0.", "Başlangıç mağazası bedavadır: key değeri 0."],
+  ["pq.push([0, s])", "The start store goes into the priority queue.", "Başlangıç mağazası öncelik kuyruğuna girer."],
+  ["while (pq.size()", "Repeat as long as a pair is waiting in the priority queue.", "Öncelik kuyruğunda bekleyen çift olduğu sürece tekrarla."],
+  ["pq.pop()", "Takes the pair with the smallest key out of the priority queue: k is the cost, u is the store. This is the greedy choice of Prim.",
+    "Öncelik kuyruğundan key değeri en küçük çifti çıkarır: k maliyet, u mağaza. Prim'in açgözlü (greedy) seçimi budur."],
+  ["if (inTree[u])", "The visited check: is store u already in the tree?", "Ziyaret edilme kontrolü: u mağazası zaten ağaçta mı?"],
+  ["continue;", "Yes, so this pair is a stale entry. continue jumps back to the while line. The lines below are not run for this pair.",
+    "Evet, yani bu çift eski bir kayıt (stale entry). continue, while satırına geri atlar. Aşağıdaki satırlar bu çift için çalışmaz."],
+  ["inTree[u] = true", "Store u joins the tree. From now on it counts as visited.", "u mağazası ağaca katılır. Artık ziyaret edilmiş sayılır."],
+  ["if (parent[u]", "Only the start store has no parent, so no road is added for it.", "Sadece başlangıç mağazasının parent değeri yoktur, onun için yol eklenmez."],
+  ["treeEdges.push", "The road between parent[u] and u becomes part of the tree.", "parent[u] ile u arasındaki yol ağacın parçası olur."],
+  ["total += k", "Adds the cost of this road to the total.", "Bu yolun maliyetini toplama ekler."],
+  ["for (const [v, w] of adj[u])", "Looks at every road of the new store u: v is the neighbour, w is the cost.", "Yeni mağaza u'nun bütün yollarına bakar: v komşu, w maliyet."],
+  ["if (!inTree[v] && w < key[v])", "Is v still outside, and is this road cheaper than the best road we knew for v?", "v hâlâ dışarıda mı ve bu yol, v için bildiğimiz en iyi yoldan daha ucuz mu?"],
+  ["key[v] = w", "Yes: remember the new, smaller key.", "Evet: yeni ve daha küçük key değerini yaz."],
+  ["parent[v] = u", "Remember that this cheapest road comes from u.", "Bu en ucuz yolun u'dan geldiğini yaz."],
+  ["pq.push([w, v])", "Puts the new pair into the priority queue. The older pair of v stays inside: that is how stale entries are born.",
+    "Yeni çifti öncelik kuyruğuna koyar. v'nin eski çifti içeride kalır: stale entry böyle oluşur."],
+  ["if (n > 0)", "Starts with the start store the learner has chosen.", "Seçilen başlangıç mağazasıyla başlar."],
+  ["// Vertices that", "A comment for the reader.", "Okuyan kişi için bir yorum."],
+  ["// grow a new", "A comment for the reader.", "Okuyan kişi için bir yorum."],
+  ["for (let s = 0", "Checks all stores once, in case the map is not connected.", "Harita bağlı değilse diye bütün mağazalara bir kez bakar."],
+  ["if (!inTree[s])", "A store that was not reached gets its own tree. The result is then a minimum spanning forest.", "Ulaşılamayan mağaza kendi ağacını alır. Sonuç o zaman minimum kapsayan ormandır (forest)."],
+  ["return", "Gives back the total cost, the roads, and whether the map is connected.", "Toplam maliyeti, yolları ve haritanın bağlı olup olmadığını geri verir."],
+];
+
+{
+  const STEPS0 = recordSteps(MAP.n, MAP.adj, 0); // the same run as in stage 5
+  const STEP_NAMES = {
+    start: ["Start", "Başlangıç"],
+    take: ["Take the smallest", "En küçüğü al"],
+    skip: ["Skip", "Atla"],
+    look: ["Look at the neighbours", "Komşulara bak"],
+  };
+
+  // the queue example uses our real MinHeap
+  const ARRIVING = [[7, 3], [8, 8], [11, 1], [2, 5], [6, 3]];
+  let heap = new MinHeap(), nextIn = 0, taken = [];
+
+  let selected = WHOLE_LINES.findIndex((line) => line.text.includes("continue;"));
+  const startTime = Date.now();
+  let learnerName = "";
+
+  // The story of the first stale entry, read from the recorded steps
+  const skipAt = STEPS0.findIndex((state) => state.type === "skip");
+  const [oldKey, staleStore] = [STEPS0[skipAt].k, STEPS0[skipAt].u];
+  const firstAt = STEPS0.findIndex((state) => state.key[staleStore] === oldKey);
+  const betterAt = STEPS0.findIndex((state, i) => i > firstAt && state.key[staleStore] < oldKey);
+  const newKey = STEPS0[betterAt].key[staleStore];
+  const joinAt = STEPS0.findIndex((state) => state.type === "take" && state.u === staleStore);
+
+  // An experiment: the same program without the "continue" line
+  const primWithoutContinue = new Function("MinHeap", "return " + prim.toString().replace(/continue;.*/, ""))(MinHeap);
+  const broken = primWithoutContinue(MAP.n, MAP.adj, 0);
+
+  // ----- result of the learner -----
+  function resultRows() {
+    return STAGES.map((stage, i) => {
+      const right = stage.checks.filter((id) => passed.has(id)).length;
+      const wrong = stage.checks.reduce((sum, id) => sum + (tries[id] || 0), 0);
+      return { i, stage, right, all: stage.checks.length, wrong };
+    });
+  }
+  // 1 point for a check without a mistake, half a point if there were mistakes
+  function quizScore() {
+    const all = STAGES.flatMap((stage) => stage.checks);
+    const points = all.reduce((sum, id) => sum + (!passed.has(id) ? 0 : tries[id] > 0 ? 0.5 : 1), 0);
+    return { points, max: all.length, percent: Math.round((100 * points) / all.length) };
+  }
+  function saveResult() {
+    const rows = resultRows(), score = quizScore();
+    const lines = [
+      "Betül's Shopping System - learner result",
+      "Learner: " + (learnerName || "(no name)"),
+      "Date: " + new Date().toLocaleString("en-GB"),
+      "Minutes in the app: " + Math.round((Date.now() - startTime) / 60000),
+      "Language at the end: " + (lang === "tr" ? "Turkish" : "English"),
+      "",
+      ...rows.map((r) => `Stage ${r.i + 1} (${r.stage.title[0]}): checks solved ${r.right} of ${r.all}, wrong answers ${r.wrong}`),
+      "",
+      "Total wrong answers: " + rows.reduce((sum, r) => sum + r.wrong, 0),
+      `Quiz score: ${score.points} of ${score.max} points (${score.percent}%)`,
+      "Points: 1 for a check without a mistake, 0.5 if it was solved after mistakes.",
+      "No mistakes in: " + (rows.filter((r) => r.right === r.all && r.wrong === 0).map((r) => r.stage.title[0]).join(", ") || "-"),
+      "Practise again: " + (rows.filter((r) => r.right < r.all || r.wrong > 0).map((r) => r.stage.title[0]).join(", ") || "-"),
+    ];
+    const link = el("a", {
+      href: URL.createObjectURL(new Blob([lines.join("\r\n")], { type: "text/plain;charset=utf-8" })),
+      download: "learner-result-" + (learnerName.trim().replace(/[^\p{L}\p{N}]+/gu, "-") || "no-name") + ".txt",
+    });
+    document.body.append(link);
+    link.click();
+    link.remove();
+  }
+
+  STAGES.push({
+    title: ["From idea to program", "Fikirden programa"],
+    wide: true,
+    checks: ["s6-queue", "s6-continue"],
+    render(box) {
+      // ----- 1. priority queue -----
+      const arriving = el("div", { className: "queue" }), inside = el("div", { className: "queue" }), out = el("div", { className: "queue" });
+      const chip = ([k, v], className = "") => el("span", { className, textContent: `(${k}, ${v})` });
+      const pushButton = el("button", { type: "button", textContent: T("push: put the next pair in", "push: sıradaki çifti koy"),
+        onclick: () => { heap.push(ARRIVING[nextIn++]); drawQueue(); } });
+      const popButton = el("button", { type: "button", className: "primary", textContent: T("pop: take the smallest out", "pop: en küçüğü çıkar"),
+        onclick: () => { taken.push(heap.pop()); drawQueue(); } });
+      function drawQueue() {
+        arriving.replaceChildren(...ARRIVING.slice(nextIn).map((p) => chip(p)));
+        inside.replaceChildren(...heap.items.map((p) => chip(p)));
+        out.replaceChildren(...taken.map((p) => chip(p)));
+        for (const b of [arriving, inside, out]) if (!b.children.length) b.append("–");
+        pushButton.disabled = nextIn === ARRIVING.length;
+        popButton.disabled = heap.size() === 0;
+      }
+      drawQueue();
+      box.append(
+        heading("1. The priority queue", "1. Öncelik kuyruğu"),
+        para("Prim always needs the cheapest candidate. A <span class='key'>priority queue</span> gives it: no matter in which order the pairs go in, the pair with the smallest key comes out first. Try it: put some pairs in and take them out.",
+             "Prim'e her zaman en ucuz aday lazım. <span class='key'>Öncelik kuyruğu (priority queue)</span> bunu verir: çiftler hangi sırayla girerse girsin, key değeri en küçük olan ilk çıkar. Dene: birkaç çift koy, sonra çıkar."),
+        el("div", { className: "row" }, pushButton, popButton,
+          el("button", { type: "button", textContent: T("Restart", "Baştan"), onclick: () => { heap = new MinHeap(); nextIn = 0; taken = []; drawQueue(); } })),
+        el("div", { className: "small-title", textContent: T("Waiting outside", "Dışarıda bekleyen") }), arriving,
+        el("div", { className: "small-title", textContent: T("Inside the queue (the smallest is always the first)", "Kuyruğun içi (en küçüğü her zaman ilk sırada)") }), inside,
+        el("div", { className: "small-title", textContent: T("Came out, in this order", "Çıkanlar, bu sırayla") }), out,
+        el("p"),
+        para("Inside, only the first place is sure; the others do not have to be sorted. This structure is called a <span class='key'>heap</span>. Keeping only the smallest in front is much less work than sorting everything: one push or pop takes about log n steps. So Prim needs O(m log n) time for n stores and m roads, even with 100,000 stores.",
+             "İçeride sadece ilk sıra kesindir, diğerleri tam sıralı olmak zorunda değildir. Bu yapıya <span class='key'>heap</span> denir. Sadece en küçüğü önde tutmak, her şeyi sıralamaktan çok daha az iştir: bir push veya pop yaklaşık log n adım sürer. Bu yüzden Prim, n mağaza ve m yol için O(m log n) sürede biter, 100.000 mağazada bile."),
+        // ----- 2. stale entries -----
+        heading(`2. Stale entries: what happened to (${oldKey}, ${staleStore})?`, `2. Stale entry: (${oldKey}, ${staleStore}) kaydına ne oldu?`),
+        para(`In stage 5, step ${skipAt + 1} was a skip. Here is the story of ${storeName(staleStore)}:`,
+             `5. aşamada ${skipAt + 1}. adım bir atlamaydı. ${storeName(staleStore)} mağazasının hikâyesi şöyle:`),
+        el("ol", { html: T(
+          `<li><b>Step ${firstAt + 1}:</b> a road with cost ${oldKey} is found. (${oldKey}, ${staleStore}) goes into the queue.</li>
+           <li><b>Step ${betterAt + 1}:</b> a cheaper road with cost ${newKey} is found. (${newKey}, ${staleStore}) goes into the queue too. The old pair is still inside.</li>
+           <li><b>Step ${joinAt + 1}:</b> (${newKey}, ${staleStore}) comes out first, because it is smaller. The store joins the tree.</li>
+           <li><b>Step ${skipAt + 1}:</b> (${oldKey}, ${staleStore}) comes out. The store is already in the tree, so this old pair is useless and the program skips it.</li>`,
+          `<li><b>Adım ${firstAt + 1}:</b> ${oldKey} maliyetli bir yol bulunur. (${oldKey}, ${staleStore}) kuyruğa girer.</li>
+           <li><b>Adım ${betterAt + 1}:</b> ${newKey} maliyetli daha ucuz bir yol bulunur. (${newKey}, ${staleStore}) de kuyruğa girer. Eski çift hâlâ içeridedir.</li>
+           <li><b>Adım ${joinAt + 1}:</b> (${newKey}, ${staleStore}) daha küçük olduğu için önce çıkar. Mağaza ağaca katılır.</li>
+           <li><b>Adım ${skipAt + 1}:</b> (${oldKey}, ${staleStore}) çıkar. Mağaza zaten ağaçta, yani bu eski çift işe yaramaz ve program onu atlar.</li>`) }),
+        para("An old pair like this is called a <span class='key'>stale entry</span>. Some programs change the old pair inside the queue instead (this is called decrease-key). Leaving it and skipping it later is simpler.",
+             "Böyle eski bir çifte <span class='key'>stale entry</span> denir. Bazı programlar bunun yerine kuyruktaki eski çifti değiştirir (buna decrease-key denir). Olduğu gibi bırakıp sonra atlamak daha basittir."));
+
+      // ----- 3. the code -----
+      const code = el("div", { className: "code lines" });
+      const help = el("div", { className: "explain", role: "status" });
+      WHOLE_LINES.forEach((line, i) => {
+        const text = line.text || " ";
+        if (!line.text.trim() || /^\s*}+$/.test(line.text)) { code.append(el("div", { textContent: text })); return; }
+        code.append(el("button", { type: "button", textContent: text, onclick: () => { selected = i; drawHelp(); } }));
+      });
+      function drawHelp() {
+        const line = WHOLE_LINES[selected];
+        const found = LINE_HELP.find(([part]) => line.text.includes(part));
+        [...code.children].forEach((c, i) => { c.classList.toggle("now", i === selected); });
+        const where = line.marks.map((mark) => {
+          const example = STEPS0.findIndex((state) => state.type === mark) + 1;
+          return `<b>${T(...STEP_NAMES[mark])}</b> (${T("for example step " + example, "örneğin " + example + ". adım")})`;
+        });
+        help.replaceChildren(
+          el("p", {}, el("code", { textContent: line.text.trim() })),
+          el("p", { textContent: T(found[1], found[2]) }),
+          el("p", { html: where.length > 0
+            ? T("Step in stage 5: ", "5. aşamadaki adım: ") + where.join(T(" and ", " ve ")) + "."
+            : T("This line prepares or finishes the work. It is not a step of its own.", "Bu satır işi hazırlar veya bitirir. Tek başına bir adım değildir.") }));
+      }
+      drawHelp();
+      box.append(
+        heading("3. The program", "3. Program"),
+        para("This is the real code that this app runs. Click a line to see what it does and which step of stage 5 it belongs to.",
+             "Bu, uygulamanın çalıştırdığı gerçek koddur. Ne yaptığını ve 5. aşamanın hangi adımına ait olduğunu görmek için bir satıra tıkla."),
+        el("div", { className: "player" }, code, el("div", { className: "stay" }, help)));
+
+      // ----- 4. checks and 5. result -----
+      const example = [[8, 8], [6, 3], [7, 3], [9, 9]];
+      const h = new MinHeap();
+      example.forEach((p) => h.push(p));
+      const first = h.pop();
+      const pairText = ([k, v]) => `(${k}, ${v})`;
+      const result = el("section");
+      box.append(checkBox(
+        choiceQuestion("s6-queue",
+          T(`<b>1.</b> These pairs went into the queue in this order: ${example.map(pairText).join(", ")}. Which one comes out first?`,
+            `<b>1.</b> Bu çiftler kuyruğa şu sırayla girdi: ${example.map(pairText).join(", ")}. İlk hangisi çıkar?`),
+          example.map((p) => ({
+            text: pairText(p),
+            ok: p[0] === first[0] && p[1] === first[1],
+            why: p === example[0]
+              ? T("It went in first, but the order of arrival is not important. The smallest key comes out first.", "İlk o girdi ama giriş sırası önemli değil. En küçük key ilk çıkar.")
+              : p[0] === first[0]
+                ? T(`Right: ${p[0]} is the smallest key.`, `Doğru: en küçük key ${p[0]}.`)
+                : T(`Its key is ${p[0]}. There is a smaller key in the queue.`, `Key değeri ${p[0]}. Kuyrukta daha küçük bir key var.`),
+          }))),
+        el("hr"),
+        choiceQuestion("s6-continue",
+          T("<b>2.</b> Look at <code>if (inTree[u]) { continue; }</code>. What happens if we delete <code>continue</code>?",
+            "<b>2.</b> <code>if (inTree[u]) { continue; }</code> satırına bak. <code>continue</code> komutunu silersek ne olur?"),
+          [
+            { text: T("Nothing changes, the result is the same.", "Hiçbir şey değişmez, sonuç aynı kalır."), ok: false,
+              why: T("The old pairs are still in the queue. Without continue they are used as if they were new. Think of (7, 3).", "Eski çiftler hâlâ kuyrukta. continue olmazsa yeniymiş gibi kullanılırlar. (7, 3) kaydını düşün.") },
+            { text: T("The program never stops.", "Program hiç durmaz."), ok: false,
+              why: T("It stops: every pop makes the queue shorter, and an old pair cannot make a key smaller. But is the result right?", "Durur: her pop kuyruğu kısaltır ve eski bir çift hiçbir key değerini küçültemez. Peki sonuç doğru mu?") },
+            { text: T("Old pairs add roads to stores that are already in the tree, so the total is wrong.", "Eski çiftler, zaten ağaçta olan mağazalara tekrar yol ekler ve toplam yanlış çıkar."), ok: true,
+              why: T(`Right! We tried it on this map: without continue the program gives ${broken.treeEdges.length} roads and total ${broken.total}, not ${MST.treeEdges.length} roads and ${MST.total}.`,
+                     `Doğru! Bu haritada denedik: continue olmadan program ${broken.treeEdges.length} yol ve toplam ${broken.total} veriyor. Doğrusu ${MST.treeEdges.length} yol ve ${MST.total}.`) },
+            { text: T("The program starts again from the first store.", "Program ilk mağazadan yeniden başlar."), ok: false,
+              why: T("No line sends the program back to the start store. continue only jumps to the next turn of the while loop.", "Hiçbir satır programı başlangıç mağazasına döndürmez. continue sadece while döngüsünün sonraki turuna atlar.") },
+          ])), result);
+
+      function drawResult() {
+        const rows = resultRows(), score = quizScore();
+        const open = rows.reduce((sum, r) => sum + r.all - r.right, 0);
+        const good = rows.filter((r) => r.right === r.all && r.wrong === 0);
+        const again = rows.filter((r) => r.right < r.all || r.wrong > 0);
+        const names = (list) => list.map((r) => `${r.i + 1}. ${T(...r.stage.title)}`).join(", ") || "–";
+        const nameBox = el("input", { type: "text", id: "learner", value: learnerName, placeholder: "Learner A", oninput: () => { learnerName = nameBox.value; } });
+        result.replaceChildren(
+          heading("Your result", "Sonucun"),
+          ...(open > 0 ? [para(`${open} checks are still open.`, `${open} soru henüz çözülmedi.`)]
+                       : [para("<b>You finished all six stages. Well done!</b>", "<b>Altı aşamayı da bitirdin. Tebrikler!</b>")]),
+          el("table", { className: "keys result" },
+            el("tr", {}, ...[T("Stage", "Aşama"), T("Right", "Doğru"), T("Wrong", "Yanlış")].map((t) => el("th", { textContent: t }))),
+            ...rows.map((r) => el("tr", {},
+              el("td", { textContent: `${r.i + 1}. ${T(...r.stage.title)}` }),
+              el("td", { textContent: `${r.right} / ${r.all}` }),
+              el("td", { textContent: r.wrong }))),
+            el("tr", {}, el("th", { textContent: T("Total", "Toplam") }),
+              el("th", { textContent: `${rows.reduce((s, r) => s + r.right, 0)} / ${score.max}` }),
+              el("th", { textContent: rows.reduce((s, r) => s + r.wrong, 0) }))),
+          para(`<b>Quiz score: ${score.percent} / 100.</b> A check without a mistake gives 1 point, a check solved after mistakes gives half a point (${score.points} of ${score.max}).`,
+               `<b>Quiz puanı: ${score.percent} / 100.</b> Hatasız çözülen soru 1 puan, hatadan sonra çözülen soru yarım puan (${score.points} / ${score.max}).`),
+          para(`<b>Strong:</b> ${names(good)}`, `<b>Başarılı olduğun konular:</b> ${names(good)}`),
+          para(`<b>Practise again:</b> ${names(again)}`, `<b>Tekrar çalışman gereken konular:</b> ${names(again)}`),
+          el("div", { className: "row" },
+            el("label", {}, T("Name or letter: ", "Ad veya harf: "), nameBox),
+            el("button", { type: "button", className: "primary", textContent: T("Save the result as a file", "Sonucu dosya olarak kaydet"), onclick: saveResult })));
+      }
+      drawResult();
+      this.afterAnswer = drawResult; // app.js calls this after every answer
+    },
+  });
+}

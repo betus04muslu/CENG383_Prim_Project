@@ -171,7 +171,12 @@ function choiceQuestion(id, question, options) {
     list.append(el("button", {
       type: "button",
       textContent: option.text,
-      onclick: () => { chosenOption[id] = i; record(id, option.ok); show(); },
+      onclick: () => {
+        chosenOption[id] = i;
+        record(id, option.ok);
+        if (STAGES[current].afterAnswer) STAGES[current].afterAnswer(); // redraws the result table
+        show();
+      },
     }));
   });
   show();
