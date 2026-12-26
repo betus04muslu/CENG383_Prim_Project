@@ -1,4 +1,5 @@
 // make-tests.js - writes the test graphs T2-T10 from Appendix A of the handout
+// and our own tests T11 and T12
 // Run: node tests/make-tests.js
 const fs = require("fs");
 const path = require("path");
@@ -77,6 +78,43 @@ const small = {
   ],
 };
 
+// Our own tests
+const own = {
+  // T11: the store map of the app (10 stores, 17 roads)
+  T11: [
+    "10 17",
+    "0 1 11",
+    "0 2 10",
+    "1 2 4",
+    "1 3 7",
+    "1 5 2",
+    "2 5 17",
+    "2 4 3",
+    "3 5 6",
+    "3 7 13",
+    "5 7 5",
+    "5 6 16",
+    "4 6 14",
+    "4 8 8",
+    "6 8 15",
+    "6 9 1",
+    "7 9 9",
+    "8 9 12",
+  ],
+  // T12: two different roads between the same two stores.
+  // Prim must use the cheap one, no matter which one comes first in the file:
+  // 0-1 costs 9 or 2 (expensive one first), 1-2 costs 4 or 7 (cheap one first).
+  T12: [
+    "4 6",
+    "0 1 9",
+    "0 1 2",
+    "1 2 4",
+    "1 2 7",
+    "2 3 3",
+    "0 3 8",
+  ],
+};
+
 // T9 and T10: generated with the rule in the handout.
 // For every i and every step d: if j = i + d < n, add edge i j w
 // with w = ((i + 1) * (j + 3)) mod M + 1
@@ -102,3 +140,4 @@ function save(name, lines) {
 for (const name in small) save(name, small[name]);
 save("T9", generate(1000, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 101));
 save("T10", generate(100000, [1, 7], 1009));
+for (const name in own) save(name, own[name]);

@@ -1,16 +1,16 @@
 {
   "name": "ceng383_prim_project",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "An app that teaches Prim's algorithm (CENG383 project)",
+  "main": "prim-core.js",
   "directories": {
     "test": "tests"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node tests/run-tests.js"
   },
   "keywords": [],
-  "author": "",
+  "author": "Betül Muslu",
   "license": "ISC",
   "type": "commonjs"
 }

@@ -1,10 +1,10 @@
-// run-tests.js - runs prim.js on every test graph and compares with the handout
+// run-tests.js - runs prim.js on every test graph and compares with the expected output
 // Run: node tests/run-tests.js   (the output is also saved in tests/results.txt)
 const fs = require("fs");
 const path = require("path");
 const { execFileSync } = require("child_process");
 
-// Expected output for each test (from the handout)
+// Expected output for each test (T1-T10 from the handout)
 const expected = {
   T1: "weight 24 edges 6 connected yes",
   T2: "weight 17 edges 4 connected yes",
@@ -16,6 +16,9 @@ const expected = {
   T8: "weight -3 edges 3 connected yes",
   T9: "weight 6995 edges 999 connected yes",
   T10: "weight 26733205 edges 99999 connected yes",
+  // our own tests (see make-tests.js for the reason of each)
+  T11: "weight 48 edges 9 connected yes",
+  T12: "weight 9 edges 3 connected yes",
 };
 
 const primFile = path.join(__dirname, "..", "prim.js");
