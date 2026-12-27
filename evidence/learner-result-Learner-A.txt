@@ -1,0 +1,18 @@
+Betül's Shopping System - learner result
+Learner: Learner A
+Date: 27/12/2026, 01:06:26
+Minutes in the app: 10
+Language at the end: Turkish
+
+Stage 1 (Graphs): checks solved 1 of 1, wrong answers 1
+Stage 2 (Weights and spanning trees): checks solved 2 of 2, wrong answers 0
+Stage 3 (The MST problem): checks solved 2 of 2, wrong answers 2
+Stage 4 (Prim's idea): checks solved 1 of 1, wrong answers 11
+Stage 5 (Prim step by step): checks solved 1 of 1, wrong answers 4
+Stage 6 (From idea to program): checks solved 2 of 2, wrong answers 0
+
+Total wrong answers: 18
+Quiz score: 7 of 9 points (78%)
+Points: 1 for a check without a mistake, 0.5 if it was solved after mistakes.
+No mistakes in: Weights and spanning trees, From idea to program
+Practise again: Graphs, The MST problem, Prim's idea, Prim step by step

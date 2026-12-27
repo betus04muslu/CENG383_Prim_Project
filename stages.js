@@ -384,6 +384,7 @@ function nearestNeighbourRule(n, adj, start) {
   const ROUNDS = [3, 6];        // the check starts after 3 roads, then after 6 roads
   let round = 0;
   let answer = null;
+  let wrongInRound = 0;         // after two wrong clicks the candidates are shown
 
   // The tree after the first k roads of Prim: its stores and its candidate roads
   function treeAfter(k) {
@@ -477,7 +478,7 @@ function nearestNeighbourRule(n, adj, start) {
       const message = el("div", { className: "feedback", role: "status" });
       const nextButton = el("button", {
         type: "button", textContent: T("Second question", "İkinci soru"),
-        onclick: () => { round = 1; answer = null; drawCheck(); },
+        onclick: () => { round = 1; answer = null; wrongInRound = 0; drawCheck(); },
       });
       function drawCheck() {
         const now = treeAfter(ROUNDS[round]);
@@ -488,7 +489,8 @@ function nearestNeighbourRule(n, adj, start) {
         drawGraph(checkMap, MAP, STORES, {
           id: "s4check", weights: true, label: T("Choose the next road", "Sıradaki yolu seç"),
           nodeClass: (v) => (now.stores.has(v) ? "on" : ""),
-          edgeClass: (i) => (now.roads.has(i) || (solved && i === answer.road) ? "on" : answer && i === answer.road ? "bad" : ""),
+          edgeClass: (i) => (now.roads.has(i) || (solved && i === answer.road) ? "on" : answer && i === answer.road ? "bad"
+            : wrongInRound >= 2 && !solved && now.candidates.has(i) ? "cand" : ""),
           onEdge: (i) => { if (!solved) judge(i, now); },
         });
         nextButton.hidden = !(solved && round === 0);
@@ -517,11 +519,29 @@ function nearestNeighbourRule(n, adj, start) {
             en: `Right! ${u}-${v} costs ${w}. It is the cheapest road that leaves the tree.`,
             tr: `Doğru! ${u}-${v} yolunun maliyeti ${w}. Ağaçtan çıkan en ucuz yol bu.` };
         }
+        if (!answer.ok) {
+          wrongInRound++;
+          if (wrongInRound >= 2) {
+            answer.en += " Help: the dotted green roads are the candidates. Choose the cheapest of them.";
+            answer.tr += " Yardım: noktalı yeşil yollar adaylar. Onların en ucuzunu seç.";
+          }
+        }
         if (!answer.ok || round === ROUNDS.length - 1) record("s4-next", answer.ok);
         drawCheck();
       }
       drawCheck();
-      box.append(checkBox(task, checkMap, message, el("div", { className: "row" }, nextButton)));
+      // Added after learner A thought that Prim takes the cheapest road of the whole map
+      const cheapestOfAll = MAP.edges.reduce((a, b) => (b[2] < a[2] ? b : a));
+      const reminder = el("div", { className: "remember", html: T(
+        `<b>Ask two questions, in this order:</b>
+         <ol><li>Does the road go from a <b>blue</b> store to a <b>white</b> store? If not, forget it, even if it is cheap.</li>
+         <li>Is it the cheapest of the roads that are left?</li></ol>
+         Example: road ${cheapestOfAll[0]}-${cheapestOfAll[1]} costs only ${cheapestOfAll[2]}, the cheapest of the whole map. But as long as both of its stores are white, Prim cannot use it.`,
+        `<b>Şu iki soruyu bu sırayla sor:</b>
+         <ol><li>Yol <b>mavi</b> bir mağazadan <b>beyaz</b> bir mağazaya mı gidiyor? Değilse, ucuz bile olsa onu unut.</li>
+         <li>Geriye kalan yolların en ucuzu mu?</li></ol>
+         Örnek: ${cheapestOfAll[0]}-${cheapestOfAll[1]} yolunun maliyeti sadece ${cheapestOfAll[2]}, bütün haritanın en ucuzu. Ama iki mağazası da beyaz olduğu sürece Prim onu kullanamaz.`) });
+      box.append(checkBox(reminder, task, checkMap, message, el("div", { className: "row" }, nextButton)));
     },
   });
 }
@@ -778,7 +798,17 @@ function startSelect(value, onChange) {
         el("div", { className: "row" },
           startSelect(myStart, (v) => { myStart = v; restartMine(); drawMine(); }),
           el("button", { type: "button", textContent: T("Restart", "Baştan"), onclick: () => { restartMine(); drawMine(); } })),
-        myMap, message, myInfo, myKeys));
+        // Added after learner C found this stage the hardest and picked stores at random
+        el("div", { className: "remember", html: T(
+          `<b>How to choose:</b>
+           <ol><li>Look at the <b>key</b> row of the table. Forget ✓ (already in the tree) and ∞ (no road yet).</li>
+           <li>Find the <b>smallest number</b> that is left. The store above it is the next one.</li>
+           <li>After every pick the numbers can change, so look at the row again.</li></ol>`,
+          `<b>Nasıl seçeceksin?</b>
+           <ol><li>Tablodaki <b>key</b> satırına bak. ✓ (zaten ağaçta) ve ∞ (henüz yolu yok) olanları unut.</li>
+           <li>Kalanların içinde <b>en küçük sayıyı</b> bul. Üstündeki mağaza sıradaki mağazadır.</li>
+           <li>Her seçimden sonra sayılar değişebilir, satıra yeniden bak.</li></ol>`) }),
+        myKeys, myMap, message, myInfo));
     },
   });
 }
